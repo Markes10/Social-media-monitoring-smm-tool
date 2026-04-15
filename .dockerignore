@@ -1,0 +1,42 @@
+# Dependencies & build artifacts
+node_modules
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.mypy_cache
+venv
+.venv
+
+# Git
+.git
+.gitignore
+.github
+
+# IDE
+.vscode
+.idea
+
+# Docs & screenshots
+*.md
+*.png
+*.jpg
+*.jpeg
+*.gif
+LICENSE
+
+# Environment files (handled separately)
+.env.example
+
+# Frontend build (handled in frontend Dockerfile)
+frontend/node_modules
+frontend/build
+
+# Database files (don't copy local DBs into container)
+*.db
+*.sqlite3
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore

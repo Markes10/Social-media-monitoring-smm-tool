@@ -1,0 +1,75 @@
+version: "3.8"
+
+services:
+  # ─── PostgreSQL Database ──────────────────────────────────────────────────
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-smmuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smmpassword}
+      POSTGRES_DB: ${POSTGRES_DB:-smm_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U smmuser -d smm_db" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Redis (for Celery background tasks & caching) ────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: always
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Backend API (FastAPI + AI/ML) ────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-smmuser}:${POSTGRES_PASSWORD:-smmpassword}@db:5432/${POSTGRES_DB:-smm_db}
+      REDIS_URL: redis://redis:6379/0
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # ─── Frontend (React + Nginx) ─────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+    environment:
+      REACT_APP_API_URL: /api
+
+volumes:
+  pgdata:
+    driver: local

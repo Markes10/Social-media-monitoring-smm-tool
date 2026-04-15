@@ -1,0 +1,24 @@
+# Docker Compose for development (extra debugging features)
+#
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+#
+# This adds debugging, volume mounts for hot reload, and increased logging
+
+version: "3.8"
+
+services:
+  api:
+    volumes:
+      - ./backend:/app/backend  # Hot reload on changes
+    environment:
+      DEBUG: "True"
+      LOG_LEVEL: "DEBUG"
+    ports:
+      - "8000:8000"
+    command: "uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  frontend:
+    environment:
+      REACT_APP_API_URL: http://localhost:8000/api
+    ports:
+      - "3000:3000"
